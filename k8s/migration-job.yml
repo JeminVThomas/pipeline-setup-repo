@@ -1,0 +1,47 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: django-migration
+  namespace: brightz-academy
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migration
+          image: 879786010528.dkr.ecr.us-east-1.amazonaws.com/brightz-academy-backend:1.0
+          command:
+            - python
+            - manage.py
+            - migrate
+            - --noinput
+          env:
+            - name: DB_ENGINE
+              value: postgres
+            - name: DB_HOST
+              value: postgres
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: brightz-config
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: brightz-config
+                  key: DB_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: brightz-secret
+                  key: DB_PASSWORD
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: brightz-secret
+                  key: SECRET_KEY
+            - name: DEBUG
+              value: "False"

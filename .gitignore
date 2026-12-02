@@ -40,3 +40,7 @@ pnpm-debug.log*
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local scan files and Kubernetes secrets
+/.scannerwork/
+/k8s/secret.yml
