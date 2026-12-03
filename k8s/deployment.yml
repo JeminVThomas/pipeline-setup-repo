@@ -15,9 +15,36 @@ spec:
     spec:
       containers:
         - name: postgres
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           image: postgres:16-alpine
           ports:
             - containerPort: 5432
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
           env:
             - name: POSTGRES_DB
               valueFrom:
@@ -61,6 +88,13 @@ spec:
     spec:
       containers:
         - name: backend
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
           image: 879786010528.dkr.ecr.us-east-1.amazonaws.com/brightz-academy-backend:1.0
           ports:
             - containerPort: 8000
@@ -121,6 +155,13 @@ spec:
     spec:
       containers:
         - name: frontend
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
           image: 879786010528.dkr.ecr.us-east-1.amazonaws.com/brightz-academy-frontend:1.0
           ports:
             - containerPort: 80
@@ -142,6 +183,13 @@ spec:
     spec:
       containers:
         - name: nginx
+          resources:
+            requests:
+              cpu: "25m"
+              memory: "32Mi"
+            limits:
+              cpu: "100m"
+              memory: "128Mi"
           image: nginx:alpine
           ports:
             - containerPort: 80
