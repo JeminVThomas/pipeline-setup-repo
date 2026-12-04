@@ -43,7 +43,7 @@ metadata:
   name: nginx
   namespace: brightz-academy
 spec:
-  type: LoadBalancer
+  type: NodePort
   selector:
     app: nginx
   ports:
