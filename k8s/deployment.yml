@@ -95,7 +95,7 @@ spec:
             limits:
               cpu: "500m"
               memory: "512Mi"
-          image: 879786010528.dkr.ecr.us-east-1.amazonaws.com/brightz-academy-backend:1.0.1
+          image: 879786010528.dkr.ecr.us-east-1.amazonaws.com/brightz-academy-backend:1.0.2
           ports:
             - containerPort: 8000
           env:
@@ -162,7 +162,7 @@ spec:
             limits:
               cpu: "100m"
               memory: "128Mi"
-          image: 879786010528.dkr.ecr.us-east-1.amazonaws.com/brightz-academy-frontend:1.0.1
+          image: 879786010528.dkr.ecr.us-east-1.amazonaws.com/brightz-academy-frontend:1.0.2
           ports:
             - containerPort: 80
 ---
