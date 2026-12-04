@@ -4,6 +4,8 @@ pipeline {
     environment {
         AWS_REGION      = 'us-east-1'
         AWS_ACCOUNT_ID  = '879786010528'
+        EKS_CLUSTER     = 'brightz-academy'
+        K8S_NAMESPACE   = 'brightz-academy'
         ECR_REGISTRY    = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
         BACKEND_REPO    = "${ECR_REGISTRY}/brightz-academy-backend"
         FRONTEND_REPO   = "${ECR_REGISTRY}/brightz-academy-frontend"
@@ -62,18 +64,33 @@ pipeline {
             }
         }
 
-        stage('Update Kubernetes Manifests (GitOps)') {
+        stage('Deploy to Kubernetes (EKS)') {
+            steps {
+                sh """
+                    aws eks update-kubeconfig --region ${AWS_REGION} --name ${EKS_CLUSTER}
+
+                    # Directly update running deployments in EKS without requiring ArgoCD
+                    kubectl set image deployment/backend backend=${BACKEND_REPO}:${IMAGE_TAG} -n ${K8S_NAMESPACE}
+                    kubectl set image deployment/frontend frontend=${FRONTEND_REPO}:${IMAGE_TAG} -n ${K8S_NAMESPACE}
+
+                    # Wait until new pods are healthy and serving traffic
+                    kubectl rollout status deployment/backend -n ${K8S_NAMESPACE} --timeout=180s
+                    kubectl rollout status deployment/frontend -n ${K8S_NAMESPACE} --timeout=180s
+                """
+            }
+        }
+
+        stage('Update Manifest Tags for ArgoCD Team') {
             steps {
                 withCredentials([usernamePassword(credentialsId: "${GIT_CREDENTIALS}", usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
                     sh """
-                        git config user.email "jenkins@brightz-academy.local"
-                        git config user.name "Jenkins CI"
-
                         sed -i "s|${BACKEND_REPO}:.*|${BACKEND_REPO}:${IMAGE_TAG}|g" k8s/deployment.yml
                         sed -i "s|${FRONTEND_REPO}:.*|${FRONTEND_REPO}:${IMAGE_TAG}|g" k8s/deployment.yml
 
+                        git config user.email "jenkins@brightz-academy.local"
+                        git config user.name "Jenkins CI"
                         git add k8s/deployment.yml
-                        git commit -m "CI: Update backend and frontend images to ${IMAGE_TAG} [skip ci]" || echo "No manifest changes to commit"
+                        git commit -m "CI: Update image tags to ${IMAGE_TAG} [skip ci]" || echo "No changes to commit"
                         git push https://\${GIT_USER}:\${GIT_PASS}@${GIT_REPO_URL} HEAD:main
                     """
                 }
@@ -83,10 +100,10 @@ pipeline {
 
     post {
         success {
-            echo "Pipeline Succeeded! Built & pushed tag ${IMAGE_TAG} and updated k8s/deployment.yml for ArgoCD."
+            echo "Pipeline Succeeded! Deployed ${IMAGE_TAG} to EKS (${EKS_CLUSTER}) and updated k8s/deployment.yml."
         }
         failure {
-            echo "Pipeline Failed! Review the stage console output."
+            echo "Pipeline Failed! Check the failed stage console output."
         }
     }
 }
